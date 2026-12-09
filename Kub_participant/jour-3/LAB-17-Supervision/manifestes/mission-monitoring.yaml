@@ -1,0 +1,35 @@
+# LAB-17 — Exercice : supervision DÉFECTUEUSE (n'ouvrez ce fichier qu'après l'enquête).
+# Même principe que monitoring-api.yaml : un Service qui expose les métriques de l'API,
+# et un ServiceMonitor qui doit le désigner à Prometheus.
+
+# Le Service devant les Pods de l'API.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mission-api
+  labels:
+    mission: lab17
+    monitoring: "oui"
+spec:
+  selector:
+    app: api-demo
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+---
+# Le ServiceMonitor : quels Services surveiller, et sur quel port lire /metrics.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mission-api
+  labels:
+    mission: lab17
+spec:
+  selector:
+    matchLabels:
+      supervision: "oui"
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s

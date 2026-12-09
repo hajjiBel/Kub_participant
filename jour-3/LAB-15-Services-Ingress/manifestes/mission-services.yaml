@@ -1,0 +1,67 @@
+# LAB-15 — Exercice : expositions DÉFECTUEUSES (n'ouvrez ce fichier qu'après l'enquête).
+# Une application « catalogue » exposée de trois façons : deux Services et un Ingress.
+# Le label mission=lab15 permet de lister et de supprimer tous les objets de l'exercice.
+
+# L'application : 2 Pods whoami qui écoutent sur le port 80.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalogue
+  labels: { mission: lab15 }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: catalogue }
+  template:
+    metadata:
+      labels: { app: catalogue }
+    spec:
+      containers:
+        - name: web
+          image: traefik/whoami:v1.10.1
+          ports:
+            - containerPort: 80
+---
+# Premier Service devant l'application.
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogue-a
+  labels: { mission: lab15 }
+spec:
+  selector: { app: catalog }
+  ports:
+    - port: 80
+      targetPort: 80
+---
+# Second Service devant l'application.
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogue-b
+  labels: { mission: lab15 }
+spec:
+  selector: { app: catalogue }
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+# Point d'entrée HTTP : le nom catalogue.local est routé vers le second Service.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: catalogue
+  labels: { mission: lab15 }
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: catalogue.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: catalogue-b
+                port:
+                  number: 8080

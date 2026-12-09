@@ -1,0 +1,51 @@
+# Blue-Green avec Compose : deux versions de l'API tournent en même temps.
+# Le routeur Nginx envoie le trafic vers l'une ou l'autre : basculer revient
+# à modifier sa configuration, sans arrêter aucune des deux versions.
+
+name: bluegreen
+
+# Bloc réutilisable (ancre YAML &api-env) : variables communes aux deux versions.
+# Compose ignore les clés de premier niveau qui commencent par x-.
+x-api-env: &api-env
+  DB_HOST: db
+  DB_NAME: taskflow
+  DB_USER: taskflow
+  DB_PASSWORD: taskflow
+  REDIS_HOST: cache
+
+services:
+  # Routeur : le seul service publié ; sa configuration est lue dans ./router.
+  router:
+    image: nginx:1.27-alpine
+    ports:
+      - "8090:80"
+    volumes:
+      # On monte le DOSSIER, pas le fichier (voir l'alerte ci-dessous).
+      - ./router:/etc/nginx/conf.d:ro
+    depends_on: [api-blue, api-green]
+
+  # Version actuellement en production (bleue).
+  api-blue:
+    image: taskflow-api:v1
+    environment:
+      # Fusion (<<) des variables communes, puis ajout de la version affichée.
+      <<: *api-env
+      APP_VERSION: v1-blue
+
+  # Nouvelle version (verte), prête à recevoir le trafic.
+  api-green:
+    image: taskflow-api:v2
+    environment:
+      <<: *api-env
+      APP_VERSION: v2-green
+
+  # Base et cache partagés par les deux versions.
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: taskflow
+      POSTGRES_USER: taskflow
+      POSTGRES_PASSWORD: taskflow
+
+  cache:
+    image: redis:7-alpine

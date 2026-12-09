@@ -1,0 +1,47 @@
+# Accès en lecture seule aux Pods du namespace dev, en trois objets RBAC :
+# une identité (ServiceAccount), des permissions (Role) et le lien entre les deux (RoleBinding).
+
+# 1. L'identité : un compte de service, utilisé par un programme ou un outil.
+apiVersion: v1
+kind: ServiceAccount
+
+metadata:
+  name: lecteur
+  namespace: dev
+---
+# 2. Les permissions : lire les Pods et leurs journaux.
+# Un Role ne vaut que dans son namespace (dev) ; un ClusterRole vaut pour tout le cluster.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+
+metadata:
+  name: lecture-pods
+  namespace: dev
+
+rules:
+  # "" désigne le groupe principal de l'API (pods, services, configmaps…).
+  # pods/log est une sous-ressource : sans elle, « kubectl logs » est refusé.
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    # Uniquement des verbes de lecture : ni create, ni update, ni delete.
+    verbs: ["get", "list", "watch"]
+---
+# 3. Le lien : attribue le Role « lecture-pods » au ServiceAccount « lecteur ».
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+
+metadata:
+  name: lecteur-lit-les-pods
+  namespace: dev
+
+# Qui reçoit les permissions.
+subjects:
+  - kind: ServiceAccount
+    name: lecteur
+    namespace: dev
+
+# Quelles permissions : le Role défini ci-dessus.
+roleRef:
+  kind: Role
+  name: lecture-pods
+  apiGroup: rbac.authorization.k8s.io

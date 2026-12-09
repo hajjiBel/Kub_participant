@@ -1,0 +1,50 @@
+# Deployment de l'API configuré pour des mises à jour sans coupure (Rolling update).
+# Les anciens Pods ne sont retirés qu'au fur et à mesure que les nouveaux sont prêts.
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: api-demo
+  labels:
+    app: api-demo
+  annotations:
+    # Raison du changement, affichée par « kubectl rollout history ».
+    kubernetes.io/change-cause: "v1 : version initiale"
+
+spec:
+  replicas: 4
+  # Un nouveau Pod doit rester prêt 5 s avant d'être considéré comme disponible.
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # maxSurge : nombre de Pods autorisés au-delà de replicas pendant la mise à jour.
+      maxSurge: 1
+      # maxUnavailable : nombre de Pods qui peuvent manquer ; 0 = toujours 4 Pods prêts.
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: api-demo
+  # Toute modification du modèle (image, variables…) déclenche une nouvelle révision.
+  template:
+    metadata:
+      labels:
+        app: api-demo
+    spec:
+      containers:
+        - name: api
+          image: taskflow-api:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          env:
+            - name: APP_VERSION
+              value: "v1"
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          # Condition pour recevoir du trafic : c'est elle qui rythme la mise à jour.
+          readinessProbe:
+            httpGet: { path: /api/health, port: 5000 }
+            periodSeconds: 2

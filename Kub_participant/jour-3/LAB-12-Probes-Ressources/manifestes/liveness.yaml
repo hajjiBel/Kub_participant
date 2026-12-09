@@ -1,0 +1,35 @@
+# Simulation d'une application qui se bloque au bout de 20 s sans s'arrêter.
+# La livenessProbe est chargée de détecter ce blocage.
+
+apiVersion: v1
+kind: Pod
+
+metadata:
+  name: fige
+
+spec:
+  # Délai accordé à l'arrêt, réduit à 5 s pour ne pas attendre le conteneur bloqué.
+  terminationGracePeriodSeconds: 5
+  containers:
+    - name: app
+      image: busybox:1.36
+      # L'application crée /tmp/healthy, puis le supprime après 20 s pour simuler le blocage.
+      # Le processus, lui, continue de tourner : le conteneur reste « Running ».
+      command: ["sh", "-c"]
+      args:
+        - |
+          echo "$(date +%T) démarrage de l'application"
+          touch /tmp/healthy
+          sleep 20
+          echo "$(date +%T) blocage simulé : l'application ne répond plus"
+          rm /tmp/healthy
+          sleep 3600
+      # La sonde réussit tant que le fichier existe.
+      # Premier test 5 s après le démarrage, puis toutes les 5 s ;
+      # le conteneur est déclaré en échec après 2 échecs consécutifs.
+      livenessProbe:
+        exec:
+          command: ["cat", "/tmp/healthy"]
+        initialDelaySeconds: 5
+        periodSeconds: 5
+        failureThreshold: 2

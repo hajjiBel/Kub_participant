@@ -1,0 +1,26 @@
+# Étape 3 : la base PostgreSQL de TaskFlow, avec des données persistantes.
+# Les valeurs ${...} sont lues dans le fichier .env placé à côté de ce fichier.
+
+name: taskflow
+
+services:
+  db:
+    image: postgres:16-alpine
+    # Paramètres d'initialisation de PostgreSQL : base, utilisateur, mot de passe.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      # Volume nommé : les tâches survivent à la recréation du conteneur.
+      - db-data:/var/lib/postgresql/data
+    # Le service n'est « healthy » que si PostgreSQL accepte les connexions.
+    # Les autres services pourront attendre cet état avant de démarrer.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:

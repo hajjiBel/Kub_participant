@@ -1,0 +1,17 @@
+# Un Pod qui réserve 10 Gi de mémoire pour un simple serveur Nginx.
+# Le scheduler place un Pod en fonction de ses requests, pas de sa consommation réelle.
+
+apiVersion: v1
+kind: Pod
+
+metadata:
+  name: pod-impossible
+
+spec:
+  containers:
+    - name: app
+      image: nginx:1.27-alpine
+      resources:
+        # Réservation demandée ; chaque nœud Minikube n'a qu'environ 2 Gi de mémoire.
+        requests:
+          memory: 10Gi

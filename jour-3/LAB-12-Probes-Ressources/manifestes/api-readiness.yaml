@@ -1,0 +1,56 @@
+# Le Pod de l'API TaskFlow et le Service qui le rend joignable.
+# La readinessProbe indique au cluster si le Pod est prêt à recevoir du trafic.
+
+apiVersion: v1
+kind: Pod
+
+metadata:
+  name: api
+  # Label visé par le sélecteur du Service défini plus bas.
+  labels:
+    app: api
+
+spec:
+  containers:
+    - name: api
+      image: taskflow-api:v1
+      # Image chargée dans le cluster avec « minikube image load » : aucun téléchargement.
+      imagePullPolicy: IfNotPresent
+      ports:
+        - containerPort: 5000
+      # La base et le cache sont joints par le nom de leur Service (DNS du cluster).
+      # Les identifiants viennent du Secret db-secret : ils ne sont pas écrits ici.
+      env:
+        - { name: DB_HOST, value: "db" }
+        - { name: DB_NAME, value: "taskflow" }
+        - { name: REDIS_HOST, value: "cache" }
+        - name: DB_USER
+          valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_USER } }
+        - name: DB_PASSWORD
+          valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_PASSWORD } }
+      # /api/ready répond 200 si PostgreSQL ET Redis répondent, 503 sinon.
+      # Un test toutes les 5 s, réponse attendue en moins de 3 s ;
+      # le Pod est déclaré « non prêt » après 2 échecs consécutifs.
+      readinessProbe:
+        httpGet:
+          path: /api/ready
+          port: 5000
+        periodSeconds: 5
+        timeoutSeconds: 3
+        failureThreshold: 2
+---
+# Service : un nom et une adresse stables devant les Pods qui portent le label app=api.
+# Seuls les Pods prêts figurent dans ses EndpointSlices.
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: api
+
+spec:
+  selector:
+    app: api
+  ports:
+    # port : celui du Service ; targetPort : celui du conteneur.
+    - port: 5000
+      targetPort: 5000

@@ -1,0 +1,41 @@
+# Trois Pods identiques, sauf leurs ressources : chacun obtient une classe QoS différente.
+# Kubernetes calcule la classe à partir des requests et des limits déclarées.
+
+# BestEffort : aucune ressource déclarée.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qos-besteffort
+  labels: { demo: qos }
+spec:
+  containers:
+    - name: c
+      image: nginx:1.27-alpine
+---
+# Burstable : une réservation (requests) et un plafond (limits) plus élevé.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qos-burstable
+  labels: { demo: qos }
+spec:
+  containers:
+    - name: c
+      image: nginx:1.27-alpine
+      resources:
+        requests: { cpu: 100m, memory: 64Mi }
+        limits:   { cpu: 500m, memory: 128Mi }
+---
+# Guaranteed : requests = limits, pour le CPU comme pour la mémoire.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qos-guaranteed
+  labels: { demo: qos }
+spec:
+  containers:
+    - name: c
+      image: nginx:1.27-alpine
+      resources:
+        requests: { cpu: 200m, memory: 128Mi }
+        limits:   { cpu: 200m, memory: 128Mi }

@@ -1,0 +1,40 @@
+# Supervision de l'API : un Service qui expose ses métriques et un ServiceMonitor.
+# Chaîne de découverte : ServiceMonitor → Services (par label) → Pods → /metrics.
+
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: api-demo-metrics
+  # Le label recherché par le ServiceMonitor ci-dessous.
+  labels:
+    monitoring: "oui"
+
+spec:
+  # Les Pods de l'API (Deployment api-demo du LAB-14).
+  selector:
+    app: api-demo
+  ports:
+    # Le port est NOMMÉ : le ServiceMonitor le désigne par ce nom.
+    - name: http
+      port: 5000
+      targetPort: 5000
+---
+# ServiceMonitor (objet de l'opérateur Prometheus) : indique à Prometheus
+# quels Services surveiller, et comment lire leurs métriques.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+
+metadata:
+  name: api-demo
+
+spec:
+  # Les Services surveillés : ceux qui portent ce label.
+  selector:
+    matchLabels:
+      monitoring: "oui"
+  # Où et à quel rythme lire les métriques de chaque Pod.
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

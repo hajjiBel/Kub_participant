@@ -1,0 +1,30 @@
+# Une application Python qui alloue 1 Mo de mémoire toutes les 50 ms, sans jamais la libérer.
+# La limite mémoire du conteneur est fixée à 64 Mi.
+
+apiVersion: v1
+kind: Pod
+
+metadata:
+  name: gourmand
+
+spec:
+  # Pas de redémarrage automatique : on observe un seul arrêt.
+  restartPolicy: Never
+  containers:
+    - name: app
+      image: python:3.12-alpine
+      # -u : affichage immédiat des messages, sans mise en mémoire tampon.
+      command: ["python", "-u", "-c"]
+      # bytearray alloue réellement la mémoire : la consommation augmente d'1 Mo à chaque tour.
+      args:
+        - |
+          import time
+          blocs = []
+          while True:
+              blocs.append(bytearray(1024 * 1024))   # +1 Mo réellement alloué
+              print(f"{len(blocs)} Mo alloués")
+              time.sleep(0.05)
+      resources:
+        # requests : réservation pour le placement ; limits : plafond appliqué par le noyau (cgroups).
+        requests: { memory: 32Mi }
+        limits:   { memory: 64Mi }
