@@ -58,7 +58,7 @@ spec:
             limits:   { cpu: 500m, memory: 256Mi }
 ---
 # Service de l'API. ⚠️ Son nom est imposé : le frontend appelle http://api:5000.
-# Le label monitoring=oui le désigne au ServiceMonitor (09-servicemonitor.yaml).
+# Le label monitoring=oui permet de le désigner à un outil de supervision (Prometheus).
 apiVersion: v1
 kind: Service
 metadata:

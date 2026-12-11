@@ -35,7 +35,6 @@ promesses.
 | Segmentation réseau | NetworkPolicy | LAB 15 |
 | Montée en charge | HorizontalPodAutoscaler | LAB 14 |
 | Mises à jour sans coupure | RollingUpdate | LAB 16 |
-| Supervision (optionnel) | ServiceMonitor | LAB 17 |
 
 > [!TIP]
 > 🔮 Les encadrés **Prédiction** vous demandent d'anticiper le résultat : écrivez votre réponse avant d'exécuter.
@@ -68,7 +67,7 @@ refuse de démarrer si le nom `api` n'existe pas encore. On déploie donc des fo
 | 2 | `02-db`, `03-cache` | dépendances de l'API |
 | 3 | `04-api` | dépendance du frontend |
 | 4 | `05-frontend`, `06-ingress` | la surface exposée |
-| 5 | `07-hpa`, `08-networkpolicy`, `09-servicemonitor` | exploitation : charge, sécurité, supervision |
+| 5 | `07-hpa`, `08-networkpolicy` | exploitation : charge et sécurité |
 
 ### 2.3 Stateless et stateful dans le même namespace
 
@@ -91,7 +90,6 @@ refuse de démarrer si le nom `api` n'existe pas encore. On déploie donc des fo
 6. Déployez le frontend et l'Ingress (TODO 6).
 7. Ajoutez l'autoscaling et la segmentation réseau (TODO 7).
 8. Réalisez les six tests de résilience.
-9. (Bonus) Activez la supervision de l'API.
 
 ---
 
@@ -460,7 +458,7 @@ spec:
             limits:   { cpu: 500m, memory: 256Mi }
 ---
 # Service de l'API. ⚠️ Son nom est imposé : le frontend appelle http://api:5000.
-# Le label monitoring=oui le désigne au ServiceMonitor (09-servicemonitor.yaml).
+# Le label monitoring=oui permet de le désigner à un outil de supervision (Prometheus).
 apiVersion: v1
 kind: Service
 metadata:
@@ -504,7 +502,7 @@ api-x7k2p   IPv4          5000    10.244.1.31,10.244.2.24
 
 > [!WARNING]
 > Pods `api` en `0/1` ? C'est la readiness : l'API ne joint pas la base ou le cache. Vérifiez les TODO 1 et 3 avec
-> `kubectl describe pod` et `kubectl logs` — c'est exactement la démarche du LAB 18.
+> `kubectl describe pod` et `kubectl logs` — la démarche de diagnostic des LAB 11 et 12.
 
 ### Étape 6 — Le frontend et l'Ingress
 
@@ -745,46 +743,6 @@ faite au responsable produit ; notez le résultat obtenu, c'est ce que vérifier
 > Après T5, `"version"` affiche toujours `v1` : cette valeur vient de la **ConfigMap** `api-config`, pas de l'image. Pour
 > la changer : `kubectl patch configmap api-config -p '{"data":{"APP_VERSION":"v2"}}'` **puis**
 > `kubectl rollout restart deployment/api` (les variables sont lues au démarrage, LAB 13).
-
-### ⭐ Étape 9 — (Bonus) Superviser l'API
-
-Si la pile Prometheus du LAB 17 est installée, un ServiceMonitor suffit : il sélectionne le Service `api` par son
-label `monitoring: "oui"` et collecte `/metrics` sur le port nommé `http`.
-
-📄 $\color{#8250df}{\textsf{Fichier}}$ [`09-servicemonitor.yaml`](manifestes/09-servicemonitor.yaml)
-
-```yaml
-# TaskFlow — 09 (optionnel, nécessite le LAB-17) : supervision de l'API par Prometheus
-# Prometheus lit /metrics sur chaque Pod des Services qui portent le label monitoring=oui.
-
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
-
-metadata:
-  name: api
-  namespace: taskflow
-
-spec:
-  selector:
-    matchLabels:
-      monitoring: "oui"
-  # Le port est désigné par son nom (http), défini dans le Service api.
-  endpoints:
-    - port: http
-      path: /metrics
-      interval: 15s
-```
-
-🖥️ $\color{#0969da}{\textsf{Commandes}}$
-
-```bash
-# Déclarer la supervision de l'API
-kubectl apply -f 09-servicemonitor.yaml
-
-# Dans Prometheus, saisir la requête :
-# sum by (pod) (rate(taskflow_requests_total{namespace="taskflow"}[1m]))
-# Dans Grafana, ouvrir Kubernetes / Compute Resources / Namespace (Pods) → taskflow
-```
 
 ---
 

@@ -577,7 +577,7 @@ Pour chaque incident : symptôme exact, commande décisive (`docker compose ps`,
 ## 6. Nettoyage
 
 > [!CAUTION]
-> `down -v` supprime aussi les tâches enregistrées. Gardez la stack si vous enchaînez avec le LAB 08.
+> `down -v` supprime aussi les tâches enregistrées.
 
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 

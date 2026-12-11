@@ -9,8 +9,7 @@
 À la fin de ce lab, vous saurez :
 
 - expliquer comment `kubectl` trouve le cluster et s'y authentifie (**kubeconfig**, **contextes**) ;
-- montrer que `kubectl` n'est qu'un **client de l'API REST** de Kubernetes ;
-- découvrir les ressources (`api-resources`, `explain`) et choisir un **format de sortie** ;
+- choisir un **format de sortie** adapté au besoin ;
 - créer, inspecter et déboguer un premier Pod ;
 - organiser le cluster en **namespaces** et contrôler les accès avec **RBAC**.
 
@@ -84,12 +83,10 @@ Un **namespace** est un dossier logique : deux objets de même nom peuvent coexi
 ## 3. Énoncé
 
 1. Identifiez votre contexte courant.
-2. Observez les requêtes HTTP envoyées par kubectl et interrogez l'API avec `curl`.
-3. Découvrez les types de ressources et leur documentation intégrée.
-4. Créez un Pod et affichez-le dans plusieurs formats.
-5. Déboguez-le avec les quatre commandes de diagnostic et générez du YAML.
-6. Créez les namespaces `dev` et `prod` et travaillez dans `dev` par défaut.
-7. Créez une identité en lecture seule sur les Pods de `dev`, et testez-la.
+2. Créez un Pod et affichez-le dans plusieurs formats.
+3. Déboguez-le avec les quatre commandes de diagnostic et générez du YAML.
+4. Créez les namespaces `dev` et `prod` et travaillez dans `dev` par défaut.
+5. Créez une identité en lecture seule sur les Pods de `dev`, et testez-la.
 
 ---
 
@@ -132,81 +129,7 @@ clusters:
 > Sur un cluster managé, une commande comme `az aks get-credentials` ajoute un cluster, un user et un contexte à ce même
 > fichier.
 
-### Étape 2 — kubectl n'est qu'un client HTTP
-
-L'option `-v=6` affiche les requêtes HTTP envoyées par kubectl. `kubectl proxy` ouvre ensuite un accès local **déjà
-authentifié** à l'API : on peut l'interroger avec `curl`, comme le font le dashboard, Helm ou Terraform.
-
-🖥️ $\color{#0969da}{\textsf{Commandes}}$
-
-```bash
-# Afficher les requêtes HTTP envoyées par kubectl
-kubectl get nodes -v=6 2>&1 | grep -E "GET|Response" | head -2
-
-# Terminal 2 : ouvrir un accès local authentifié à l'API (laisser tourner)
-kubectl proxy --port=8001
-
-# Terminal 1 : interroger l'API avec curl
-curl -s localhost:8001/version | grep gitVersion
-curl -s localhost:8001/api/v1/namespaces/kube-system/pods | jq -r '.items[].metadata.name' | head -4
-```
-
-✅ $\color{#1a7f37}{\textsf{Résultat attendu}}$
-
-```text
-… "Response" verb="GET" url="https://192.168.49.2:8443/api/v1/nodes?limit=500" status="200 OK" milliseconds=8
-  "gitVersion": "v1.3x.x",
-calico-kube-controllers-…
-calico-node-4kx2p
-coredns-7db6d8ff4d-x2k9l
-etcd-minikube
-```
-
-🔍 **Lecture du résultat**
-
-- ✅ `kubectl get nodes` = `GET /api/v1/nodes` : toute commande est une requête REST.
-- ℹ️ La mise en forme exacte du journal `-v=6` varie selon la version de kubectl.
-
-Arrêtez le proxy (`Ctrl+C` dans le terminal 2).
-
-### Étape 3 — Découvrir les ressources
-
-`kubectl api-resources` liste tous les types d'objets connus du cluster, avec leur **nom court** et la colonne
-`NAMESPACED` qui indique s'ils appartiennent à un namespace. `kubectl explain` est la documentation intégrée de chaque
-champ.
-
-> [!IMPORTANT]
-> 🔮 **Prédiction** — Un **Node** appartient-il à un namespace ? Et un **Pod** ?
-
-🖥️ $\color{#0969da}{\textsf{Commandes}}$
-
-```bash
-# Lister quelques ressources avec leur portée (colonne NAMESPACED)
-kubectl api-resources | grep -E "^NAME|^pods |^nodes |^namespaces |^services |^deployments "
-
-# Afficher la documentation d'un champ du manifeste
-kubectl explain pod.spec.containers.image
-```
-
-✅ $\color{#1a7f37}{\textsf{Résultat attendu}}$
-
-```text
-NAME          SHORTNAMES   APIVERSION   NAMESPACED   KIND
-namespaces    ns           v1           false        Namespace
-nodes         no           v1           false        Node
-pods          po           v1           true         Pod
-services      svc          v1           true         Service
-deployments   deploy       apps/v1      true         Deployment
-KIND:       Pod
-FIELD:      image <string>
-DESCRIPTION:
-    Container image name. More info: https://kubernetes.io/docs/concepts/containers/images …
-```
-
-> [!TIP]
-> Les noms courts font gagner du temps : `kubectl get po`, `kubectl get svc`, `kubectl get deploy`, `kubectl get ns`.
-
-### Étape 4 — Un premier Pod et les formats de sortie
+### Étape 2 — Un premier Pod et les formats de sortie
 
 Le **Pod** est la plus petite unité que Kubernetes exécute (LAB 11). `kubectl run` en crée un de façon impérative.
 On l'affiche ensuite sous plusieurs formes : chacune répond à un besoin différent.
@@ -248,7 +171,7 @@ status:
 - ✅ Le Pod a une IP du réseau Calico (`10.244.x.x`) et tourne sur un nœud choisi par le scheduler.
 - ℹ️ Le YAML complet contient `spec` (ce que vous avez demandé) et `status` (ce que Kubernetes constate).
 
-### Étape 5 — Déboguer un Pod
+### Étape 3 — Déboguer un Pod
 
 Quatre commandes couvrent l'essentiel du diagnostic. `describe` affiche les **événements** de l'objet : on y lit les
 étapes de l'architecture (scheduler, kubelet, runtime). `port-forward` ouvre un **tunnel temporaire** de débogage vers le
@@ -308,7 +231,7 @@ spec:
 > [!WARNING]
 > `port-forward` est un outil de **débogage**. Pour exposer réellement une application, on utilise un **Service** (LAB 15).
 
-### Étape 6 — Les namespaces
+### Étape 4 — Les namespaces
 
 Un namespace sépare des équipes ou des environnements. Les noms ne doivent être uniques **qu'à l'intérieur** d'un
 namespace. Sans option `-n`, kubectl travaille dans le namespace du contexte courant (`default`).
@@ -356,7 +279,7 @@ app    1/1     Running   0          15s
 - ✅ Deux Pods `app`, aucun conflit : ils vivent dans des namespaces différents.
 - ⚠️ `default` est vide : « mon Pod a disparu ! » signifie souvent « il est dans un autre namespace ».
 
-### Étape 7 — RBAC : un compte en lecture seule
+### Étape 5 — RBAC : un compte en lecture seule
 
 On crée trois objets dans `dev` : l'**identité** (ServiceAccount `lecteur`), les **permissions** (Role `lecture-pods` :
 lire les Pods et leurs journaux) et le **lien** entre les deux (RoleBinding). `kubectl auth can-i --as` teste les droits
@@ -485,7 +408,7 @@ Switched to context "minikube".
 > Kubernetes fournit des ClusterRoles prêts à l'emploi : `view`, `edit`, `admin`, `cluster-admin`. On peut les
 > attribuer dans un seul namespace avec un RoleBinding.
 
-### ⭐ Étape 8 — (Bonus) Naviguer entre plusieurs clusters
+### ⭐ Étape 6 — (Bonus) Naviguer entre plusieurs clusters
 
 Un kubeconfig peut contenir plusieurs clusters : on bascule de l'un à l'autre en changeant de contexte, ou on vise un
 cluster ponctuellement avec `--context`. Ne faites ce bonus que si `free -h` indique au moins 2 Go disponibles.
@@ -561,8 +484,8 @@ kubectl config delete-context lecteur-dev && kubectl config delete-user lecteur
 | Notion | L'essentiel |
 |---|---|
 | kubeconfig | clusters + users + **contextes** ; vérifier `current-context` avant d'agir |
-| API | kubectl = client REST ; authentification → autorisation (RBAC) → etcd |
-| Découverte | `api-resources`, `explain` ; sorties `-o wide / yaml / jsonpath / custom-columns` |
+| API | requête HTTPS à l'API server : authentification → autorisation (RBAC) → etcd |
+| Formats de sortie | `-o wide / yaml / jsonpath / custom-columns` |
 | Diagnostic | `describe` (événements) → `logs` → `exec` → `get events` |
 | Namespace | séparation logique ; `-n`, `-A`, `set-context --current --namespace` |
 | RBAC | sujet ← RoleBinding → Role (verbes × ressources) ; tester avec `auth can-i --as` |

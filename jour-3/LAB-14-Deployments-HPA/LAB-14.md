@@ -75,7 +75,7 @@ pour atteindre un **pourcentage cible de la request CPU**. Sans `requests.cpu`, 
 
 1. Créez un ReplicaSet de 3 Pods et observez son auto-réparation.
 2. Montrez que le ReplicaSet compte les Pods par leur label.
-3. Chargez les images TaskFlow dans les nœuds.
+3. Construisez la v2 de l'API, puis chargez les images TaskFlow dans les nœuds.
 4. Déployez l'API avec un Deployment de 2 replicas, et observez la répartition des requêtes.
 5. Mettez à l'échelle de façon impérative puis déclarative.
 6. Configurez un HPA et provoquez une montée en charge.
@@ -191,7 +191,10 @@ web-rs-m4n8b   1/1     Running   0          3s    web-rs
 kubectl delete rs web-rs && kubectl delete pods -l app=orphelin
 ```
 
-### Étape 3 — Charger les images TaskFlow dans le cluster
+### Étape 3 — Construire la v2 et charger les images dans le cluster
+
+La v1 de l'API a été construite au LAB 03. Construisez d'abord la **v2** : le même code, avec un champ `message`
+en plus dans `/api/info`. Elle servira aux mises à jour des LAB 14, 16 et 19.
 
 Les images `taskflow-api` existent dans le Docker **de la VM**, pas dans les **nœuds** Minikube, qui ont chacun leur
 propre runtime. `minikube image load` les copie dans tous les nœuds. En entreprise, les nœuds **tirent** les images d'un
@@ -200,14 +203,19 @@ registry (Docker Hub, Harbor, ACR, ECR…).
 🖥️ $\color{#0969da}{\textsf{Commandes}}$
 
 ```bash
-# 1. Lister les images taskflow-api de la VM
+# 1. Construire la v2 de l'API : même code, avec un champ message en plus
+cp -rT ~/Kub_participant/app-fil-rouge/api ~/labs/lab14/api-v2
+sed -i 's/app="taskflow-api",/app="taskflow-api", message="Nouveauté de la v2 !",/' ~/labs/lab14/api-v2/app.py
+docker build -q -t taskflow-api:v2 ~/labs/lab14/api-v2
+
+# 2. Lister les images taskflow-api de la VM
 docker images taskflow-api
 
-# 2. Copier les versions v1 et v2 dans les nœuds
+# 3. Copier les versions v1 et v2 dans les nœuds
 minikube image load taskflow-api:v1
 minikube image load taskflow-api:v2
 
-# 3. Vérifier les images présentes dans le cluster
+# 4. Vérifier les images présentes dans le cluster
 minikube image ls | grep taskflow
 ```
 
@@ -217,9 +225,6 @@ minikube image ls | grep taskflow
 docker.io/library/taskflow-api:v2
 docker.io/library/taskflow-api:v1
 ```
-
-> [!TIP]
-> Il manque la v2 ? `cd ~/labs/lab07 && sed -i 's/^APP_VERSION=.*/APP_VERSION=v2/' .env && docker compose build api`.
 
 ### Étape 4 — Le Deployment de l'API
 

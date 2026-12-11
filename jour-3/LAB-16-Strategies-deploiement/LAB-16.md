@@ -17,7 +17,8 @@
 
 ## 1. Mise en situation
 
-Au LAB 08, la mise à jour avec Compose provoquait une série d'erreurs `502`. Le responsable produit exige désormais :
+Avec Compose, une mise à jour recrée le conteneur de l'API : pendant quelques secondes, les utilisateurs reçoivent
+des erreurs `502`. Le responsable produit exige désormais :
 **aucune erreur visible** pendant une mise à jour, un **retour arrière immédiat** en cas de problème, et la possibilité
 de **tester** la v2 sur une petite partie des utilisateurs.
 
@@ -622,9 +623,6 @@ kubectl delete -f mission-v1.yaml -f mission-bg.yaml --ignore-not-found
 kubectl delete deployment whoami --ignore-not-found && kubectl delete svc whoami --ignore-not-found
 kubectl delete ingress formation --ignore-not-found
 ```
-
-> [!NOTE]
-> Gardez `api-demo` : il sert au LAB 17.
 
 ---
 
