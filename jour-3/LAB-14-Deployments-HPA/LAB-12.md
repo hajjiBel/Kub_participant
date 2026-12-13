@@ -1,4 +1,4 @@
-<h1 align="center">LAB 14 — ReplicaSets, Deployments, scaling et autoscaling</h1>
+<h1 align="center">LAB 12 — ReplicaSets, Deployments, scaling et autoscaling</h1>
 
 <p align="center"><em>Ne plus gérer des Pods un par un : déclarer combien il en faut, et laisser Kubernetes les maintenir et les multiplier selon la charge.</em></p>
 
