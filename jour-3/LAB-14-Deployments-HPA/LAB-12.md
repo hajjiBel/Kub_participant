@@ -27,13 +27,6 @@ automatiquement, dans des limites raisonnables.
 | Décrire l'application et ses versions | Deployment |
 | Adapter N à la charge | HorizontalPodAutoscaler (HPA) |
 
-> [!TIP]
-> 🔮 Les encadrés **Prédiction** vous demandent d'anticiper le résultat : écrivez votre réponse avant d'exécuter.
-
-### Environnement du lab
-
-Cluster Minikube avec l'addon **metrics-server** (LAB 09) ; images `taskflow-api:v1` et `v2` construites aux LAB 03
-et 08. Travaillez dans `~/labs/lab14`.
 
 ---
 
