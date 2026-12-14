@@ -1,0 +1,31 @@
+# TaskFlow — 07 : autoscaling de l'API
+# Le HPA ajuste le nombre de Pods entre 2 et 5 selon l'utilisation CPU
+# (nécessite metrics-server et des requests CPU sur les conteneurs).
+
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+
+metadata:
+  name: api
+  namespace: taskflow
+
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    # Le Deployment de l'API (04-api.yaml) : stateless, il peut être multiplié.
+    name: api
+  minReplicas: 2
+  maxReplicas: 5
+  # Cible : 70 % de la request CPU en moyenne sur les Pods.
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  # Attendre 60 s de charge faible avant de réduire le nombre de Pods.
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60

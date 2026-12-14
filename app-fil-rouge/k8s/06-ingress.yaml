@@ -1,0 +1,26 @@
+# TaskFlow — 06 : point d'entrée HTTP
+# L'Ingress rend l'application joignable depuis l'extérieur sous le nom taskflow.local.
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+
+metadata:
+  name: taskflow
+  namespace: taskflow
+
+spec:
+  # Contrôleur qui applique la règle (addon ingress de Minikube).
+  ingressClassName: nginx
+  rules:
+    - host: taskflow.local
+      http:
+        paths:
+          # Toutes les URL de ce nom d'hôte sont envoyées au même Service.
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                # Le frontend sert la page et relaie /api/ vers le Service api.
+                name: frontend
+                port:
+                  number: 80
