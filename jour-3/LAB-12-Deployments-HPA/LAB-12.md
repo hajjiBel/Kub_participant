@@ -1,4 +1,4 @@
-<h1 align="center">LAB 14 — ReplicaSets, Deployments, scaling et autoscaling</h1>
+<h1 align="center">LAB 12 — ReplicaSets, Deployments, scaling et autoscaling</h1>
 
 <p align="center"><em>Ne plus gérer des Pods un par un : déclarer combien il en faut, et laisser Kubernetes les maintenir et les multiplier selon la charge.</em></p>
 
@@ -27,13 +27,6 @@ automatiquement, dans des limites raisonnables.
 | Décrire l'application et ses versions | Deployment |
 | Adapter N à la charge | HorizontalPodAutoscaler (HPA) |
 
-> [!TIP]
-> 🔮 Les encadrés **Prédiction** vous demandent d'anticiper le résultat : écrivez votre réponse avant d'exécuter.
-
-### Environnement du lab
-
-Cluster Minikube avec l'addon **metrics-server** (LAB 09) ; images `taskflow-api:v1` et `v2` construites aux LAB 03
-et 08. Travaillez dans `~/labs/lab14`.
 
 ---
 
